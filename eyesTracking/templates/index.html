@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MZSAI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* Toggle Switch Styles */
+        .switch input:checked+.slider {
+            background-color: #ff003c !important;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+
+<body>
+    <section class="layout-root">
+
+ <main class="main-area">
+        <header class="top-bar"
+            style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div class="mode-control"
+                style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 5px 15px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.1);">
+                <span style="font-size: 0.9rem; color: #8a8fa3;">Normal</span>
+                <label class="switch" style="position: relative; display: inline-block; width: 40px; height: 20px;">
+                    <input type="checkbox" id="strict-toggle" style="opacity: 0; width: 0; height: 0;">
+                    <span class="slider round"
+                        style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px;"></span>
+                </label>
+                <span style="font-size: 0.9rem; color: #ff003c; font-weight: bold;">Harsh</span>
+            </div>
+
+            <div class="action-box">
+                <button id="btn-open-form">Create Exam</button>
+
+                <div id="modal-form" class="form-container">
+                    <form action="">
+                        <div id="btn-close-form">
+                            <i id="exit" class="fa-solid fa-xmark"></i>
+                        </div>
+                        <input type="text" name="testName" placeholder="Test Name">
+                        <button type="submit">Send</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <div class="video-area"
+            style="position: relative; display: flex; align-items: center; justify-content: center;">
+            <img id="video" src="/video" style="width: 100%; height: 100%; object-fit: contain; border-radius: 20px;">
+            <p id="state"
+                style="position: absolute; top: 20px; right: 20px; padding: 10px 20px; border-radius: 50px; font-weight: bold; background: rgba(0,0,0,0.6);">
+                STATE</p>
+        </div>
+
+
+        <div class="table-card">
+            <div class="table-header">
+                <span>Participants <strong>1</strong></span>
+                <span>ID</span>
+                <span>Status</span>
+                <span>Date</span>
+            </div>
+
+            <div class="table-row">
+                <div class="user-info">
+                    <img src="https://i.pravatar.cc/40?img=1">
+                    <div>
+                        <strong id="student-name">Student_01</strong>
+                        <small>Student</small>
+                    </div>
+                </div>
+                <div class="user-id">2455017620</div>
+                <div class="status" id="status-box">
+                    <div id="status-text">NORMAL</div>
+                </div>
+                <div class="user-date" id="current-date">2026-02-05</div>
+            </div>
+        </div>
+        </main>
+    </section>
+
+    <script>
+        // Modal logic
+        const openBtn = document.getElementById('btn-open-form');
+        const closeBtn = document.getElementById('btn-close-form');
+        const modal = document.getElementById('modal-form');
+
+        openBtn.onclick = () => modal.classList.add('active');
+        closeBtn.onclick = () => modal.classList.remove('active');
+
+        // Strict Mode Toggle
+        const strictToggle = document.getElementById('strict-toggle');
+        strictToggle.addEventListener('change', async () => {
+            const isStrict = strictToggle.checked;
+            try {
+                await fetch(`/set_mode?strict=${isStrict}`);
+                console.log('Mode set to:', isStrict ? 'Strict' : 'Normal');
+            } catch (e) {
+                console.error('Failed to set mode:', e);
+            }
+        });
+
+        // State update logic
+        const stateDisplay = document.getElementById('state');
+        const statusBox = document.getElementById('status-box');
+        const statusText = document.getElementById('status-text');
+        const dateDisplay = document.getElementById('current-date');
+
+        // Set current date
+        dateDisplay.innerText = new Date().toISOString().split('T')[0];
+
+        async function updateState() {
+            try {
+                const response = await fetch('/state');
+                const data = await response.json();
+
+                stateDisplay.innerText = data.state;
+                statusText.innerText = data.state;
+
+                const videoFeed = document.getElementById('video');
+
+                // Update classes based on state
+                stateDisplay.style.color = 'white';
+                if (data.state === 'NORMAL') {
+                    stateDisplay.style.backgroundColor = 'rgba(34, 255, 0, 0.4)';
+                    statusBox.className = 'status status-normal';
+                    // --- VISUAL OVERLAY ADDED HERE ---
+                    // Draw a green rectangle overlay on the video feed
+                    videoFeed.style.border = '5px solid #00ff00';
+                    videoFeed.style.boxShadow = '0 0 20px rgba(0, 255, 0, 0.5)';
+                } else if (data.state === 'SUSPICIOUS') {
+                    stateDisplay.style.backgroundColor = 'rgba(251, 255, 0, 0.4)';
+                    statusBox.className = 'status status-suspicious';
+                    // --- VISUAL OVERLAY ADDED HERE ---
+                    // Draw an orange rectangle overlay on the video feed
+                    videoFeed.style.border = '5px solid orange';
+                    videoFeed.style.boxShadow = '0 0 20px rgba(255, 165, 0, 0.5)';
+                } else if (data.state === 'CHEATING') {
+                    stateDisplay.style.backgroundColor = 'rgba(255, 59, 59, 0.4)';
+                    statusBox.className = 'status status-cheater';
+                    // --- VISUAL OVERLAY ADDED HERE ---
+                    // Draw a red rectangle overlay on the video feed
+                    videoFeed.style.border = '5px solid red';
+                    videoFeed.style.boxShadow = '0 0 20px rgba(255, 0, 0, 0.5)';
+                }
+            } catch (error) {
+                console.error('Error fetching state:', error);
+            }
+        }
+
+        setInterval(updateState, 500);
+    </script>
+</body>
+
+</html>
